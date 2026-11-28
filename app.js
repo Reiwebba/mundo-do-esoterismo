@@ -5,6 +5,7 @@
 
   let supabaseClient = null;
   let products = [];
+  let productCovers = {};
   let cart = [];
   let currentUser = null;
   let selectedCurrency = "USD";
@@ -116,9 +117,25 @@
     $("#productGrid").innerHTML = list.length
       ? list.map(p => {
           const price = getSelectedPrice(p);
+          const cover = productCovers[String(p.id)];
+          const imagePath = String(cover?.image || "");
+          const validImage = imagePath.startsWith("/capas-produtos/");
+
           return `
             <article class="product-card">
-              <div class="product-art">${icons[p.type] || "✧"}</div>
+              <div class="product-art">
+                ${
+                  validImage
+                    ? `<img
+                        src="${escapeHTML(imagePath)}"
+                        alt="Capa de ${escapeHTML(p.name)}"
+                        loading="lazy"
+                        style="width:100%;height:100%;object-fit:cover;display:block;"
+                        onerror="this.remove();this.parentElement.textContent='✧';"
+                      >`
+                    : icons[p.type] || "✧"
+                }
+              </div>
               <div class="product-info">
                 <span class="product-type">${escapeHTML(p.type)}</span>
                 <h3>${escapeHTML(p.name)}</h3>
@@ -138,9 +155,33 @@
       : '<div class="empty-state">Ainda não há produtos publicados nesta categoria.</div>';
   }
 
+  async function loadProductCovers() {
+    try {
+      const response = await fetch(
+        "/capas-produtos/manifest-produtos.json",
+        { cache: "no-cache" }
+      );
+
+      if (!response.ok) {
+        throw new Error("Erro ao carregar as capas.");
+      }
+
+      const manifest = await response.json();
+
+      productCovers =
+        manifest && typeof manifest === "object" ? manifest : {};
+
+    } catch (error) {
+      console.warn("Não foi possível carregar as capas:", error);
+      productCovers = {};
+    }
+  }
+
   async function loadProducts() {
     $("#productGrid").innerHTML =
       '<div class="empty-state">A carregar os produtos...</div>';
+
+    await loadProductCovers();
 
     try {
       const response = await fetch("/.netlify/functions/lava-products");
