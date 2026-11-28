@@ -1,0 +1,6 @@
+Capas originais dos 14 produtos do Mundo do Esoterismo.
+Foi acrescentada apenas uma faixa inferior discreta com o nome LEYLA SAMIRA. A arte original foi mantida sem redesenho.
+O ficheiro manifest-produtos.json associa cada ID de produto Lava.top ao caminho da respectiva imagem.
+A imagem 122477.webp foi excluida por ser uma pagina interior, nao uma capa.
+
+Para publicar, enviar a pasta capas-produtos para a raiz do repositorio GitHub, mantendo o nome da pasta.
