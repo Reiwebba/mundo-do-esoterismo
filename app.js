@@ -46,6 +46,50 @@
     $("#modalBackdrop").hidden = true;
   };
 
+  function openProductDetails(id) {
+    const product = products.find(p => String(p.id) === String(id));
+    if (!product) {
+      toast("Não foi possível encontrar este produto.");
+      return;
+    }
+
+    const price = getSelectedPrice(product);
+    const cover = productCovers[String(product.id)];
+    const imagePath = String(cover?.image || "");
+    const validImage = imagePath.startsWith("/capas-produtos/");
+
+    showModal(`
+      <div class="product-details">
+        ${validImage
+          ? `<img class="product-details-image"
+              src="${escapeHTML(imagePath)}"
+              alt="Capa de ${escapeHTML(product.name)}">`
+          : `<div class="product-details-placeholder">${icons[product.type] || "✧"}</div>`}
+        <span class="product-type">${escapeHTML(product.type)}</span>
+        <h2>${escapeHTML(product.name)}</h2>
+        <div class="product-details-description">${escapeHTML(product.description).replace(/\n/g, "<br>")}</div>
+        <p class="product-details-price"><b>${
+          price ? money(price.amount, selectedCurrency)
+          : `Indisponível em ${escapeHTML(selectedCurrency)}`
+        }</b></p>
+        <div class="modal-actions">
+          <button class="gold-button" id="detailsBuyButton"
+            ${price ? "" : "disabled"}>Comprar agora</button>
+          <button class="small-button" id="detailsCloseButton" type="button">Fechar</button>
+        </div>
+        <p class="product-details-note">O pagamento é processado através da Lava.top.</p>
+      </div>
+    `);
+
+    $("#detailsCloseButton").onclick = closeModal;
+    $("#detailsBuyButton").onclick = () => {
+      addToCart(product.id);
+      if (cart.length && String(cart[0].id) === String(product.id)) {
+        openCart();
+      }
+    };
+  }
+
   const ready = () =>
     window.supabase &&
     cfg.SUPABASE_URL &&
@@ -139,7 +183,7 @@
               <div class="product-info">
                 <span class="product-type">${escapeHTML(p.type)}</span>
                 <h3>${escapeHTML(p.name)}</h3>
-                <p>${escapeHTML(p.description)}</p>
+                <p class="product-description-preview">${escapeHTML(p.description)}</p>
                 <div class="product-bottom">
                   <span class="price">${
                     price ? money(price.amount, selectedCurrency)
@@ -149,6 +193,8 @@
                     data-add="${escapeHTML(p.id)}"
                     ${price ? "" : "disabled"}>Comprar</button>
                 </div>
+                <button class="details-button" type="button"
+                  data-details="${escapeHTML(p.id)}">Ver detalhes</button>
               </div>
             </article>`;
         }).join("")
@@ -642,13 +688,21 @@
     `).join("");
   }
 
-  // Estilos do painel administrativo
+  // Estilos do painel administrativo e dos detalhes dos produtos.
   function addAdminStyles() {
     if ($("#adminStyles")) return;
 
     const style = document.createElement("style");
     style.id = "adminStyles";
     style.textContent = `
+      .product-description-preview{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+      .details-button{display:block;width:100%;margin-top:9px;padding:10px 12px;background:transparent;color:#f0d99c;border:1px solid rgba(215,180,106,.45);border-radius:4px;cursor:pointer;font:inherit}
+      .details-button:hover{background:rgba(215,180,106,.1)}
+      .product-details-image{display:block;width:100%;max-height:280px;object-fit:contain;border-radius:6px;margin:0 auto 16px}
+      .product-details-placeholder{display:grid;place-items:center;min-height:150px;font-size:48px;color:#d7b46a;background:#281c35;border-radius:6px;margin-bottom:16px}
+      .product-details-description{line-height:1.7;white-space:normal;overflow-wrap:anywhere;margin:14px 0}
+      .product-details-price{font-size:1.15rem;color:#f0d99c;margin:18px 0}
+      .product-details-note{font-size:11px;opacity:.8;margin-top:14px}
       .admin-nav{display:flex;flex-wrap:wrap;gap:7px;margin:18px 0}
       .admin-nav button{background:#2a1d36;color:#f0d99c;border:1px solid rgba(215,180,106,.35);padding:9px 11px;border-radius:4px;cursor:pointer;font-size:11px}
       .admin-nav button:hover{background:#493252}
@@ -666,6 +720,12 @@
   }
 
   document.addEventListener("click", e => {
+    const detailsButton = e.target.closest("[data-details]");
+    if (detailsButton) {
+      openProductDetails(detailsButton.dataset.details);
+      return;
+    }
+
     const button = e.target.closest("[data-add]");
     if (button) addToCart(button.dataset.add);
   });
